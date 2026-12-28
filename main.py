@@ -143,7 +143,8 @@ def main():
 
             if pasa_umbral:
                 total_calificadas += 1
-                print(f"\n✨ [MATCH {vacante_evaluada.match_score}/100] {vacante_evaluada.titulo} en {vacante_evaluada.empresa} ({vacante.fuente})")
+                etiqueta = "🚨 ALERTA INMEDIATA" if vacante_evaluada.alerta_inmediata else f"MATCH {vacante_evaluada.match_score}/100"
+                print(f"\n✨ [{etiqueta}] {vacante_evaluada.titulo} en {vacante_evaluada.empresa} ({vacante.fuente})")
                 print(f"   Modalidad: {vacante_evaluada.modalidad} | Ubicación: {vacante_evaluada.ubicacion}")
                 print(f"   Por qué: {', '.join(vacante_evaluada.razones_match)}")
                 if vacante_evaluada.habilidades_faltantes:

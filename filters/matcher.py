@@ -21,6 +21,10 @@ class ProfileMatcher:
     KEYWORDS_ENTRY = ["practicante", "pasante", "práctica", "practica", "prácticas", "practicas",
                       "trainee", "intern", "internship", "junior", "jr", "aprendiz", "entry level"]
 
+    # Palabras específicas de práctica / pasantía (para alerta inmediata local)
+    KEYWORDS_PRACTICA = ["practicante", "pasante", "práctica", "practica", "prácticas", "practicas",
+                         "aprendiz", "intern", "internship", "trainee"]
+
     # Área tecnológica (se evalúa en el título)
     KEYWORDS_TECH = [
         "ingeniería de sistemas", "ingenieria de sistemas", "ingeniero de sistemas",
@@ -69,6 +73,30 @@ class ProfileMatcher:
         # Ubicación genérica: buscar la ciudad en el título o en el slug de la URL
         texto = f"{vacante.titulo} {vacante.url}".lower().replace("-", " ")
         return any(self._contiene(texto, c) for c in self.ciudades_presencial)
+
+    def es_practica_sistemas_local(self, vacante: Vacante) -> bool:
+        """
+        True si es una práctica/pasantía de Ingeniería de Sistemas o afín
+        de manera presencial (o híbrida) en Manizales o Pereira.
+        """
+        if vacante.modalidad.lower() not in ("presencial", "hibrido"):
+            return False
+        if not self.es_zona_permitida(vacante):
+            return False
+
+        titulo_lower = vacante.titulo.lower()
+        desc_lower = vacante.descripcion.lower()
+
+        if any(self._contiene(titulo_lower, p) for p in self.palabras_excluir):
+            return False
+
+        es_practica = any(self._contiene(titulo_lower, k) for k in self.KEYWORDS_PRACTICA)
+        es_sistemas_titulo = any(self._contiene(titulo_lower, k) for k in self.KEYWORDS_TECH)
+        es_sistemas_desc = any(self._contiene(desc_lower, k) for k in [
+            "ingeniería de sistemas", "ingenieria de sistemas", "desarrollo de software",
+            "ingeniería de software", "ingenieria de software", "programación", "programacion"
+        ])
+        return es_practica and (es_sistemas_titulo or es_sistemas_desc)
 
     # ------------------------------------------------------------------ evaluación
     def evaluar(self, vacante: Vacante) -> Tuple[bool, Vacante]:
@@ -139,6 +167,15 @@ class ProfileMatcher:
             if t not in conocidas and self._contiene(texto_completo, t)
         ]
 
+        # Regla de Alerta Inmediata: práctica de Sistemas/Tech presencial en Manizales o Pereira
+        if self.es_practica_sistemas_local(vacante):
+            vacante.alerta_inmediata = True
+            razones.insert(0, "🚨 Alerta directa: Práctica de Sistemas/Software en Manizales/Pereira")
+            vacante.match_score = max(min(100, score), 90)
+            vacante.razones_match = razones
+            return True, vacante
+
+        vacante.alerta_inmediata = False
         vacante.match_score = min(100, score)
         vacante.razones_match = razones
         return vacante.match_score >= self.umbral, vacante

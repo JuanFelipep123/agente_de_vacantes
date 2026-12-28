@@ -17,6 +17,7 @@ class Vacante(BaseModel):
 
     # Campos calculados por el motor de scoring
     match_score: int = 0
+    alerta_inmediata: bool = False
     razones_match: List[str] = Field(default_factory=list)
     habilidades_faltantes: List[str] = Field(default_factory=list)
 

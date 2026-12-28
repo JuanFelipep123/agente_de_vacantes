@@ -20,6 +20,12 @@ busqueda:
       - "practicante inteligencia artificial"
       - "desarrollador junior"
       - "desarrollador python"
+      - "practicante en manizales"
+      - "practicante sistemas en manizales"
+      - "sistemas en manizales"
+      - "practicante en pereira"
+      - "practicante sistemas en pereira"
+      - "sistemas en pereira"
     getonbrd:
       - "junior python"
       - "junior backend"
@@ -86,6 +92,19 @@ busqueda:
     - "sst"
     - "recursos humanos"
     - "talento humano"
+    - "gestión humana"
+    - "gestion humana"
+    - "desarrollo humano"
+    - "desarrollo organizacional"
+    - "administración"
+    - "administracion"
+    - "auxiliar contable"
+    - "derecho"
+    - "jurídico"
+    - "juridico"
+    - "mercadeo"
+    - "diseño gráfico"
+    - "diseno grafico"
 
 # Tecnologías NÚCLEO del CV (pesan más en el match)
 stack_nucleo:

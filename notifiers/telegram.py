@@ -36,7 +36,9 @@ class TelegramNotifier:
 
     def notificar_vacante(self, vacante: Vacante) -> bool:
         # Indicador visual de match
-        if vacante.match_score >= 80:
+        if getattr(vacante, "alerta_inmediata", False):
+            badge = "🚨 <b>ALERTA INMEDIATA — PRÁCTICA EN TU ZONA</b>"
+        elif vacante.match_score >= 80:
             badge = "🔥 <b>MATCH ALTO</b>"
         elif vacante.match_score >= 60:
             badge = "✨ <b>OPORTUNIDAD RELEVANTE</b>"

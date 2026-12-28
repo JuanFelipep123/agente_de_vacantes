@@ -1,5 +1,6 @@
 import sqlite3
 import json
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Optional, List, Dict
 from models.vacante import Vacante
@@ -47,6 +48,12 @@ class Database:
                     skill TEXT PRIMARY KEY,
                     conteo INTEGER DEFAULT 1,
                     ultima_aparicion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS metadata (
+                    clave TEXT PRIMARY KEY,
+                    valor TEXT
                 )
             """)
             conn.commit()
@@ -110,3 +117,34 @@ class Database:
                 LIMIT ?
             """, (limite,))
             return [{"skill": row[0], "frecuencia": row[1]} for row in cursor.fetchall()]
+
+    def obtener_meta(self, clave: str) -> Optional[str]:
+        with self._conectar() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT valor FROM metadata WHERE clave = ?", (clave,))
+            row = cursor.fetchone()
+            return row[0] if row else None
+
+    def guardar_meta(self, clave: str, valor: str):
+        with self._conectar() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "INSERT OR REPLACE INTO metadata (clave, valor) VALUES (?, ?)",
+                (clave, valor)
+            )
+            conn.commit()
+
+    def debe_enviar_reporte_estudio(self, cada_dias: int = 4) -> bool:
+        ultimo = self.obtener_meta("ultimo_reporte_estudio")
+        if not ultimo:
+            return True
+        try:
+            dt_ultimo = datetime.fromisoformat(ultimo)
+            if dt_ultimo.tzinfo is None:
+                dt_ultimo = dt_ultimo.replace(tzinfo=timezone.utc)
+            return datetime.now(timezone.utc) - dt_ultimo >= timedelta(days=cada_dias)
+        except Exception:
+            return True
+
+    def registrar_reporte_estudio(self):
+        self.guardar_meta("ultimo_reporte_estudio", datetime.now(timezone.utc).isoformat())

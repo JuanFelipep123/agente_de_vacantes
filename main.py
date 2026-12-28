@@ -85,16 +85,22 @@ def main():
         for item in diagnostico["ranking_categorias"]:
             print(f"   • {item['categoria']}: {item['porcentaje']}% de las ofertas")
 
+        if diagnostico.get("top_brechas"):
+            print("\n🚧 LO MÁS PEDIDO QUE AÚN NO ESTÁ EN TU CV:")
+            for tech, freq in diagnostico["top_brechas"]:
+                print(f"   • {tech.upper()} ({freq} ofertas)")
+
         print("\n🎯 TEMAS ESPECÍFICOS QUE DEBERÍAS ESTUDIAR:")
         for idx, item in enumerate(diagnostico["temas_prioritarios"], 1):
             print(f"\n{idx}. {item['area'].upper()} (Demanda: {item['porcentaje_demanda']}%)")
             for tema in item["temas"]:
                 print(f"   👉 {tema}")
 
-        if notifier.esta_configurado():
+        if not args.dry_run and notifier.esta_configurado():
             reporte_msg = analyzer.generar_reporte_telegram(diagnostico)
             exito = notifier.enviar_mensaje(reporte_msg)
             if exito:
+                db.registrar_reporte_estudio()
                 print("\n[✓] Diagnóstico y plan de estudio enviado exitosamente a tu Telegram.")
             else:
                 print("\n[!] No se pudo enviar el reporte a Telegram.")
@@ -183,6 +189,18 @@ def main():
             f"🛡️ <i>El agente sigue vigilando en segundo plano cada 3 horas.</i>"
         )
         notifier.enviar_mensaje(resumen_txt)
+
+    # Envío automático del reporte de estudio cada N días (por defecto cada 4 días)
+    cada_dias = matcher.perfil.get("scoring", {}).get("reporte_estudio_cada_dias", 4)
+    if not dry and notifier.esta_configurado() and db.debe_enviar_reporte_estudio(cada_dias=cada_dias):
+        print(f"\n[*] Han pasado ≥ {cada_dias} días desde el último reporte de estudio. Generando y enviando...")
+        analyzer = MarketInsightsAnalyzer(db_path=DB_PATH, perfil_path=PERFIL_PATH)
+        diagnostico = analyzer.generar_diagnostico()
+        if diagnostico.get("total_analizadas", 0) > 0:
+            reporte_msg = analyzer.generar_reporte_telegram(diagnostico)
+            if notifier.enviar_mensaje(reporte_msg):
+                db.registrar_reporte_estudio()
+                print("[✓] Reporte periódico de estudio enviado a Telegram.")
 
     # Mostrar preview del radar de estudio
     top_skills = db.obtener_top_skills_a_estudiar(limite=3)

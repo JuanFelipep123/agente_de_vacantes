@@ -167,3 +167,4 @@ stack_interes:
 # Umbral de match (0 a 100) para enviar alerta a Telegram
 scoring:
   umbral_notificacion: 50
+  reporte_estudio_cada_dias: 4

@@ -34,6 +34,7 @@ def main():
     parser.add_argument("--que-estudiar", action="store_true", help="Analiza a profundidad las vacantes de sistemas y envía los temas específicos a estudiar")
     parser.add_argument("--test-telegram", action="store_true", help="Envía un mensaje de prueba al bot de Telegram")
     parser.add_argument("--notify-summary", action="store_true", help="Envía mensaje de resumen a Telegram incluso si no hay vacantes relevantes")
+    parser.add_argument("--dry-run", action="store_true", help="Prueba la búsqueda sin enviar a Telegram ni escribir en la base de datos")
     args = parser.parse_args()
 
     db = Database()
@@ -105,15 +106,15 @@ def main():
 
     # 1. Cargar perfil y matcher
     matcher = ProfileMatcher(perfil_path=PERFIL_PATH)
+    dry = args.dry_run
+    if dry:
+        print("[i] Modo DRY-RUN: no se envía nada a Telegram ni se escribe en la base de datos.")
 
-    # Queries especializadas por tipo de plataforma
-    queries_colombia = ["practicante sistemas", "practicante software", "practicante desarrollo", "desarrollador junior"]
-    queries_tech_latam = ["junior", "trainee", "intern", "developer junior"]
-
-    # 2. Configurar recolectores y sus fuentes
+    # 2. Configurar recolectores y sus consultas (definidas en config/perfil.yaml)
+    q = matcher.queries
     fuentes_trabajo = [
-        (GetOnBrdCollector(), ["junior", "intern", "trainee"]),
-        (CompuTrabajoCollector(), ["practicante sistemas", "practicante software", "desarrollador junior"]),
+        (GetOnBrdCollector(), q.get("getonbrd", ["junior", "intern", "trainee"])),
+        (CompuTrabajoCollector(), q.get("computrabajo", ["practicante sistemas"])),
         (RemoteOKCollector(), [])
     ]
 
@@ -151,14 +152,14 @@ def main():
 
                 # Notificar a Telegram si está configurado
                 notificada = False
-                if notifier.esta_configurado():
+                if not dry and notifier.esta_configurado():
                     notificada = notifier.notificar_vacante(vacante_evaluada)
                     if notificada:
                         total_notificadas += 1
 
-                # Guardar en base de datos
-                db.guardar_vacante(vacante_evaluada, notificada=notificada)
-            else:
+                if not dry:
+                    db.guardar_vacante(vacante_evaluada, notificada=notificada)
+            elif not dry:
                 # Guardar vacante no relevante para no volver a analizarla
                 db.guardar_vacante(vacante_evaluada, notificada=False)
 
@@ -171,11 +172,11 @@ def main():
 
     # Si se ejecutó manualmente desde GitHub Actions o con flag, avisar por Telegram si no hubo novedades
     es_disparo_manual = os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch"
-    if (es_disparo_manual or getattr(args, "notify_summary", False)) and total_notificadas == 0 and notifier.esta_configurado():
+    if not dry and (es_disparo_manual or getattr(args, "notify_summary", False)) and total_notificadas == 0 and notifier.esta_configurado():
         resumen_txt = (
             f"🤖 <b>Agente ejecutado con éxito</b>\n\n"
             f"🔍 <b>Vacantes nuevas analizadas hoy:</b> {total_nuevas}\n"
-            f"📍 <b>Fuentes monitoreadas:</b> CompuTrabajo, Magneto (Bancolombia, etc.), Get on Board y RemoteOK.\n"
+            f"📍 <b>Fuentes monitoreadas:</b> CompuTrabajo, Get on Board y RemoteOK.\n"
             f"📍 <b>Filtro activo:</b> Presencial solo en Manizales/Pereira, o 100% Remoto.\n\n"
             f"ℹ️ Ninguna de las ofertas nuevas cumplió con los filtros estrictos de tu zona o perfil formativo.\n\n"
             f"🛡️ <i>El agente sigue vigilando en segundo plano cada 3 horas.</i>"

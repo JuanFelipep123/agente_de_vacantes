@@ -46,10 +46,24 @@ class GetOnBrdCollector(BaseCollector):
                     if len(partes_slug) >= 2:
                         empresa = partes_slug[-2].replace("_", " ").capitalize()
 
-                    # Modalidad y ubicación
-                    es_remoto = attr.get("remote", False)
-                    modality_text = "remoto" if es_remoto else "presencial"
-                    ubicacion = "Remoto" if es_remoto else ", ".join(attr.get("location_cities", [])) or "LatAm"
+                    # Modalidad real según Get on Board (remote_modality: fully_remote / hybrid / no_remote)
+                    rm = str(attr.get("remote_modality") or "").lower()
+                    if rm == "hybrid":
+                        modality_text = "hibrido"
+                    elif rm == "no_remote":
+                        modality_text = "presencial"
+                    elif "remote" in rm or attr.get("remote"):
+                        modality_text = "remoto"
+                    else:
+                        modality_text = "presencial"
+
+                    # Ubicación: países de la oferta (location_cities solo trae IDs, no nombres)
+                    paises = attr.get("countries") or []
+                    if isinstance(paises, list):
+                        paises_txt = ", ".join(str(p) for p in paises)
+                    else:
+                        paises_txt = ""
+                    ubicacion = "Remoto" if modality_text == "remoto" else (paises_txt or "LatAm")
 
                     # Fecha
                     pub_str = attr.get("published_at")

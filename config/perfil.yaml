@@ -1,40 +1,65 @@
 # ========================================================
-# Configuración del Perfil del Postulante
-# Modifica estos campos según tus preferencias e intereses
+# Perfil del postulante: Juan Felipe Peláez
+# Basado en el CV actual (Backend | Python & IA)
 # ========================================================
 
 candidato:
-  nombre: "Postulante"
-  ubicacion_base: "Manizales / Pereira, Colombia"
+  nombre: "Juan Felipe Peláez"
+  ubicacion_base: "Manizales, Caldas"
 
 busqueda:
-  # Palabras clave para los recolectores
-  roles_interes:
-    - "practicante sistemas"
-    - "practicante desarrollo"
-    - "practicante software"
-    - "desarrollador junior"
-    - "junior python"
-    - "junior backend"
-    - "junior fullstack"
-    - "pasante sistemas"
-    - "trainee"
-    - "intern"
+  # Consultas que se envían a cada portal (sin tildes: se usan como slug en la URL)
+  queries:
+    computrabajo:
+      - "practicante ingenieria de sistemas"
+      - "practicante sistemas"
+      - "practicante software"
+      - "practicante desarrollo software"
+      - "practicante python"
+      - "practicante backend"
+      - "practicante inteligencia artificial"
+      - "desarrollador junior"
+      - "desarrollador python"
+    getonbrd:
+      - "junior python"
+      - "junior backend"
+      - "junior developer"
+      - "trainee"
+      - "intern"
+      - "junior ai"
 
-  # Modalidades y reglas geográficas:
-  # - Remoto: Siempre permitido (la mejor opción)
-  # - Híbrido: Permitido
-  # - Presencial: ÚNICAMENTE permitido en las ciudades listadas abajo
+  # Presencial: ÚNICAMENTE en estas zonas. Remoto e híbrido: siempre permitidos.
   ciudades_presencial_permitidas:
     - "manizales"
     - "pereira"
-    - "caldas"
-    - "risaralda"
     - "dosquebradas"
     - "villamaría"
     - "villamaria"
 
-  # Palabras que descartan la oferta automáticamente
+  # Solo se aceptan ofertas de nivel inicial (practicante/junior/trainee...)
+  requerir_nivel_entrada: true
+  # Un híbrido/presencial en estos países no es viable desde Colombia
+  paises_no_validos:
+    - "chile"
+    - "argentina"
+    - "mexico"
+    - "méxico"
+    - "peru"
+    - "perú"
+    - "uruguay"
+    - "brasil"
+    - "brazil"
+    - "ecuador"
+    - "bolivia"
+    - "venezuela"
+    - "españa"
+    - "spain"
+    - "usa"
+    - "united states"
+  # Se descarta si piden este mínimo de años de experiencia (o más)
+  max_anios_experiencia: 2
+
+  # Palabras en el TÍTULO que descartan la oferta
   palabras_excluir:
     - "senior"
     - "sr."
@@ -43,9 +68,13 @@ busqueda:
     - "semi-senior"
     - "ssr"
     - "tech lead"
+    - "lead"
+    - "principal"
+    - "staff"
+    - "manager"
+    - "head of"
     - "arquitecto"
-    - "5+ años"
-    - "4+ años"
+    - "architect"
     - "gerente"
     - "director"
     - "psicología"
@@ -58,32 +87,64 @@ busqueda:
     - "recursos humanos"
     - "talento humano"
 
-# Tecnologías que ya dominas o estás usando
-stack_actual:
+# Tecnologías NÚCLEO del CV (pesan más en el match)
+stack_nucleo:
   - "python"
   - "fastapi"
   - "flask"
   - "sql"
+  - "postgresql"
+  - "docker"
+  - "aws"
+  - "langchain"
+  - "n8n"
+  - "llm"
+  - "inteligencia artificial"
+  - "ia"
+  - "pydantic"
+  - "api"
+
+# Resto del stack del CV
+stack_actual:
+  - "rest"
+  - "restful"
+  - "mysql"
+  - "sqlite"
+  - "mongodb"
+  - "supabase"
+  - "prisma"
   - "git"
+  - "github actions"
+  - "ci/cd"
+  - "typescript"
   - "javascript"
+  - "node"
+  - "nestjs"
+  - "express"
+  - "react"
+  - "react native"
   - "html"
   - "css"
-  - "rest"
-  - "sistemas"
-  - "desarrollo"
-
-# Habilidades que te interesan (para vigilar la demanda en el radar)
-stack_interes:
-  - "docker"
-  - "postgresql"
-  - "react"
-  - "aws"
-  - "node"
   - "linux"
-  - "ci/cd"
+  - "microservicios"
+  - "scrum"
+  - "lua"
+  - "machine learning"
+  - "scikit-learn"
+  - "gemini"
+  - "prompt engineering"
+  - "websockets"
+  - "jwt"
+
+# Habilidades que te interesan aprender (se vigilan en el radar)
+stack_interes:
+  - "kubernetes"
+  - "terraform"
   - "django"
   - "testing"
+  - "pytest"
+  - "redis"
 
-# Umbral de match (0 a 100) para enviar alerta inmediata a Telegram
+# Umbral de match (0 a 100) para enviar alerta a Telegram
 scoring:
   umbral_notificacion: 50

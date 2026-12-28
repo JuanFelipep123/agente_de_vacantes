@@ -49,14 +49,11 @@ class CompuTrabajoCollector(BaseCollector):
                     empresa_elem = art.select_one("p.dFlex a")
                     empresa = empresa_elem.text.strip() if empresa_elem else "Empresa Confidencial"
 
-                    # Ubicación precisa
+                    # Ubicación: es el <p class="fs16"> que NO es el de la empresa (dFlex)
                     ubicacion = "Colombia"
-                    for p in art.select("p.fs16"):
-                        if not p.select_one("span.fwB") and not p.select_one("a[offer-grid-article-company-url]"):
-                            texto_p = p.text.strip()
-                            if texto_p and texto_p != empresa:
-                                ubicacion = texto_p
-                                break
+                    loc_elem = art.select_one("p.fs16:not(.dFlex)")
+                    if loc_elem and loc_elem.get_text(strip=True):
+                        ubicacion = loc_elem.get_text(" ", strip=True)
 
                     # Descripción / snippet
                     parrafos = [p.text.strip() for p in art.select("p") if p.text.strip()]

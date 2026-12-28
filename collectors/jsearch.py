@@ -12,7 +12,7 @@ class JSearchCollector(BaseCollector):
     Indexa ofertas de LinkedIn, Indeed, Glassdoor, Magneto y páginas de carreras de empresas.
     """
 
-    BASE_URL = "https://jsearch.p.rapidapi.com/search"
+    BASE_URL = "https://jsearch.p.rapidapi.com/search-v2"
     API_HOST = "jsearch.p.rapidapi.com"
 
     def __init__(self, api_key: Optional[str] = None):
@@ -46,7 +46,12 @@ class JSearchCollector(BaseCollector):
 
         modalidad = self._detectar_modalidad(item)
         partes_ubic = [p for p in [item.get("job_city"), item.get("job_state"), item.get("job_country")] if p]
-        ubicacion = ", ".join(partes_ubic) if partes_ubic else ("Remoto" if modalidad == "remoto" else "Colombia")
+        if partes_ubic:
+            ubicacion = ", ".join(partes_ubic)
+        elif item.get("job_location"):
+            ubicacion = str(item.get("job_location")).split("•")[0].strip()
+        else:
+            ubicacion = "Remoto" if modalidad == "remoto" else "Colombia"
 
         fecha_pub = datetime.now()
         fecha_raw = item.get("job_posted_at_datetime_utc")
@@ -86,9 +91,9 @@ class JSearchCollector(BaseCollector):
         for query in queries:
             params = {
                 "query": query,
-                "page": "1",
                 "num_pages": "1",
                 "country": "co",
+                "language": "es",
                 "date_posted": date_posted,
             }
             try:
@@ -103,7 +108,13 @@ class JSearchCollector(BaseCollector):
                     print(f"[!] JSearch respondió {res.status_code} para '{query}'.")
                     continue
 
-                datos = res.json().get("data") or []
+                raw_data = res.json().get("data")
+                if isinstance(raw_data, dict):
+                    datos = raw_data.get("jobs") or []
+                elif isinstance(raw_data, list):
+                    datos = raw_data
+                else:
+                    datos = []
                 for item in datos:
                     vacante = self._parsear_item(item)
                     if vacante and vacante.id_origen not in vistos_ids:

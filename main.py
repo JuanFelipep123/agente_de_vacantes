@@ -20,6 +20,7 @@ from collectors.getonbrd import GetOnBrdCollector
 from collectors.computrabajo import CompuTrabajoCollector
 from collectors.magneto import MagnetoCollector
 from collectors.remoteok import RemoteOKCollector
+from collectors.jsearch import JSearchCollector
 from filters.matcher import ProfileMatcher
 from notifiers.telegram import TelegramNotifier
 from analyzers.market_insights import MarketInsightsAnalyzer
@@ -33,6 +34,7 @@ def main():
     parser.add_argument("--radar", action="store_true", help="Muestra y envía el radar de habilidades más demandadas a estudiar")
     parser.add_argument("--que-estudiar", action="store_true", help="Analiza a profundidad las vacantes de sistemas y envía los temas específicos a estudiar")
     parser.add_argument("--test-telegram", action="store_true", help="Envía un mensaje de prueba al bot de Telegram")
+    parser.add_argument("--test-jsearch", action="store_true", help="Prueba la conexión con JSearch (RapidAPI) haciendo 1 sola consulta")
     parser.add_argument("--notify-summary", action="store_true", help="Envía mensaje de resumen a Telegram incluso si no hay vacantes relevantes")
     parser.add_argument("--dry-run", action="store_true", help="Prueba la búsqueda sin enviar a Telegram ni escribir en la base de datos")
     args = parser.parse_args()
@@ -51,6 +53,19 @@ def main():
             print("[✓] Mensaje de prueba enviado exitosamente a tu Telegram.")
         else:
             print("[!] No se pudo enviar el mensaje. Verifica tus credenciales en el archivo .env.")
+        return
+
+    # Opción: Probar conexión con JSearch (RapidAPI) gastando solo 1 petición
+    if args.test_jsearch:
+        print("[*] Probando conexión con JSearch (LinkedIn / Indeed / Google for Jobs)...")
+        js = JSearchCollector()
+        if not js.esta_configurado():
+            print("[!] Agrega tu RAPIDAPI_KEY en el archivo .env antes de probar.")
+            sys.exit(1)
+        muestra = js.recolectar(queries=["practicante ingenieria de sistemas Colombia"])
+        print(f"[✓] JSearch respondió correctamente. Vacantes recibidas: {len(muestra)}")
+        for v in muestra[:5]:
+            print(f"   • [{v.fuente}] {v.titulo} — {v.empresa} ({v.modalidad} | {v.ubicacion})")
         return
 
     # Opción: Reporte de radar de estudio rápido
@@ -124,6 +139,19 @@ def main():
         (RemoteOKCollector(), [])
     ]
 
+    # JSearch (LinkedIn, Indeed, Google for Jobs) con control de cuota cada N horas
+    jsearch_collector = JSearchCollector()
+    jsearch_cada_horas = matcher.perfil.get("scoring", {}).get("jsearch_cada_horas", 12)
+    usar_jsearch = False
+    if jsearch_collector.esta_configurado():
+        if db.debe_ejecutar_jsearch(cada_horas=jsearch_cada_horas):
+            fuentes_trabajo.append((jsearch_collector, q.get("jsearch", ["practicante ingenieria de sistemas Manizales"])))
+            usar_jsearch = True
+        else:
+            print(f"[i] JSearch omitido en esta corrida (se consulta cada {jsearch_cada_horas}h para cuidar la cuota gratuita).")
+    else:
+        print("[i] JSearch no configurado todavía (falta RAPIDAPI_KEY). Continuando con las demás fuentes.")
+
     total_nuevas = 0
     total_calificadas = 0
     total_notificadas = 0
@@ -133,6 +161,8 @@ def main():
         try:
             vacantes = recolector.recolectar(queries=queries) if queries else recolector.recolectar()
             print(f"    -> Encontradas {len(vacantes)} vacantes en {recolector.nombre}.")
+            if not dry and usar_jsearch and recolector.nombre == "jsearch":
+                db.registrar_ejecucion_jsearch()
         except Exception as e:
             print(f"    [!] Error en fuente {recolector.nombre}: {e}")
             continue
@@ -183,7 +213,7 @@ def main():
         resumen_txt = (
             f"🤖 <b>Agente ejecutado con éxito</b>\n\n"
             f"🔍 <b>Vacantes nuevas analizadas hoy:</b> {total_nuevas}\n"
-            f"📍 <b>Fuentes monitoreadas:</b> CompuTrabajo, Get on Board y RemoteOK.\n"
+            f"📍 <b>Fuentes monitoreadas:</b> CompuTrabajo, Get on Board, RemoteOK y JSearch (LinkedIn/Indeed).\n"
             f"📍 <b>Filtro activo:</b> Presencial solo en Manizales/Pereira, o 100% Remoto.\n\n"
             f"ℹ️ Ninguna de las ofertas nuevas cumplió con los filtros estrictos de tu zona o perfil formativo.\n\n"
             f"🛡️ <i>El agente sigue vigilando en segundo plano cada 3 horas.</i>"

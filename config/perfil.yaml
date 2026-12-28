@@ -33,6 +33,12 @@ busqueda:
       - "trainee"
       - "intern"
       - "junior ai"
+    # JSearch (Google for Jobs: LinkedIn, Indeed, Glassdoor, portales de empresas)
+    # 3 consultas cada 12h ≈ 180 peticiones/mes (cabe en el plan gratis de 200/mes)
+    jsearch:
+      - "practicante ingenieria de sistemas Manizales"
+      - "practicante ingenieria de sistemas Pereira"
+      - "desarrollador junior python remoto Colombia"
 
   # Presencial: ÚNICAMENTE en estas zonas. Remoto e híbrido: siempre permitidos.
   ciudades_presencial_permitidas:
@@ -168,3 +174,4 @@ stack_interes:
 scoring:
   umbral_notificacion: 50
   reporte_estudio_cada_dias: 4
+  jsearch_cada_horas: 12

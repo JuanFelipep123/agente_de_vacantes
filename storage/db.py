@@ -148,3 +148,18 @@ class Database:
 
     def registrar_reporte_estudio(self):
         self.guardar_meta("ultimo_reporte_estudio", datetime.now(timezone.utc).isoformat())
+
+    def debe_ejecutar_jsearch(self, cada_horas: int = 12) -> bool:
+        ultimo = self.obtener_meta("ultima_ejecucion_jsearch")
+        if not ultimo:
+            return True
+        try:
+            dt_ultimo = datetime.fromisoformat(ultimo)
+            if dt_ultimo.tzinfo is None:
+                dt_ultimo = dt_ultimo.replace(tzinfo=timezone.utc)
+            return datetime.now(timezone.utc) - dt_ultimo >= timedelta(hours=cada_horas)
+        except Exception:
+            return True
+
+    def registrar_ejecucion_jsearch(self):
+        self.guardar_meta("ultima_ejecucion_jsearch", datetime.now(timezone.utc).isoformat())
